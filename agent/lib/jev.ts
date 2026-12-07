@@ -1,6 +1,5 @@
 import { env } from "../config";
-import type { Experimental_DecisionQuestion as Question, Experimental_DecisionState as State } from "ai";
-import { decide } from "eve/ai";
+import { decide, type DecisionQuestion as Question, type DecisionState as State } from "eve/ai";
 
 /** Resolved through AI Gateway. */
 export function jevModel(): string {
@@ -12,7 +11,7 @@ export async function ask<const Q extends Record<string, Question>>(
   state: State,
   abortSignal?: AbortSignal,
 ) {
-  const result = await decide({ model: jevModel(), state, questions, abortSignal });
+  const result = await decide({ model: jevModel(), state, questions, signal: abortSignal });
   return result.answers;
 }
 
