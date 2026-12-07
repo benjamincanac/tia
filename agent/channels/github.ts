@@ -130,22 +130,23 @@ export default githubChannel({
     "turn.started"() {},
     // The default posts the approval prompt as a public comment. Runs that need an approval are
     // dispatched to Discord, so reaching this means a misconfiguration. Stay silent.
-    "input.requested"(event, channel) {
-      console.warn(`[tia] input requested on ${channel.repository.fullName}, ignored`, JSON.stringify(event.requests.map((request) => request.kind)));
+    "interaction.opened"(event, { channel }) {
+      console.warn(`[tia] ${event.data.request.kind} requested on ${channel.repository.fullName}, ignored`);
     },
-    // eve queues prompts across these three handlers, so the other two are silenced with the first.
-    "input.resolved"() {},
-    "approval.settled"() {},
-    "message.completed"(event, channel) {
-      if (event.finishReason !== "tool-calls" && event.message) {
-        console.log(`[tia] ${channel.repository.fullName}#${channel.conversation.issueNumber ?? channel.conversation.pullRequestNumber}: ${event.message}`);
+    // eve queues prompts across these two handlers, so the other one is silenced with the first.
+    "interaction.settled"() {},
+    "content.completed"(event, { channel }) {
+      const { phase, kind, value } = event.data;
+      if (phase === "reply" && kind === "text" && typeof value === "string" && value) {
+        console.log(`[tia] ${channel.repository.fullName}#${channel.conversation.issueNumber ?? channel.conversation.pullRequestNumber}: ${value}`);
       }
     },
-    "turn.failed"(event, channel) {
-      console.error(`[tia] turn failed on ${channel.repository.fullName}`, event);
+    // The defaults post the error as a comment.
+    "turn.settled"(event, { channel }) {
+      if (event.data.outcome === "failed") console.error(`[tia] turn failed on ${channel.repository.fullName}`, event.data);
     },
-    "session.failed"(event, channel) {
-      console.error(`[tia] session failed on ${channel.repository.fullName}`, event);
+    "session.ended"(event, { channel }) {
+      if (event.data.outcome === "failed") console.error(`[tia] session failed on ${channel.repository.fullName}`, event.data);
     },
   },
 });

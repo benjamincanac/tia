@@ -1,4 +1,4 @@
-import type { Experimental_DecisionQuestion as Question } from "ai";
+import type { DecisionQuestion as Question } from "eve/ai";
 
 import type { Area } from "../../config";
 import type { IssueKind } from "../issue-forms";

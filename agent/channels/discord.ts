@@ -1,4 +1,5 @@
-import { defaultDiscordAuth, discordChannel, discordContinuationToken, renderInputRequestComponents } from "eve/channels/discord";
+import { defaultDiscordAuth, discordChannel } from "eve/channels/discord";
+import { call, type InteractionOption } from "eve/events";
 import { z } from "zod";
 
 import { isMaintainer, requireApproval } from "../config";
@@ -49,6 +50,27 @@ const appliedOutput = z.object({
   comment: z.string().nullable(),
 });
 
+/**
+ * eve no longer exports its renderer, so the buttons are built here with the custom id its press
+ * handler decodes. tia only asks approvals, which always carry options.
+ */
+function optionButtons(interactionId: string, options: readonly InteractionOption[] = []) {
+  const style = (option: InteractionOption) => (option.style === "primary" ? 1 : option.style === "danger" ? 4 : 2);
+  const rows = [];
+  for (let i = 0; i < Math.min(options.length, 25); i += 5) {
+    rows.push({
+      type: 1,
+      components: options.slice(i, i + 5).map((option) => ({
+        type: 2,
+        style: style(option),
+        label: option.label.slice(0, 80),
+        custom_id: `eve_input:${JSON.stringify([interactionId, option.id])}`,
+      })),
+    });
+  }
+  return rows;
+}
+
 /** A real write only happens behind an approval when approvals are on, so a written result was approved. */
 function wasApproved(output: unknown): boolean {
   const applied = appliedOutput.safeParse(output);
@@ -69,7 +91,7 @@ export default discordChannel({
     return { auth: defaultDiscordAuth(interaction) };
   },
   // eve drops every press while `onCommand` is custom and this is not set. Same gate as `/ask`.
-  onInputResponse(ctx, interaction) {
+  onAnswers(ctx, interaction) {
     if (!isMaintainer(interaction.user.id)) return null;
     return { auth: ctx.defaultAuth };
   },
@@ -77,59 +99,52 @@ export default discordChannel({
     // A scheduled run speaks through its approval prompt alone. The prompt says what would be written
     // and its button what was decided, so the model's own summary is noise, and a run that asked
     // nothing posts nothing: a sweep would otherwise notify once per issue.
-    async "message.completed"(event, channel) {
-      if (event.finishReason === "tool-calls") return;
+    async "content.completed"(event, { channel }) {
+      const { phase, kind, value } = event.data;
+      if (phase !== "reply" || kind !== "text" || typeof value !== "string" || !value) return;
       if (!channel.discord.interactionToken) return;
-      if (event.message) await channel.discord.post(event.message);
+      await channel.discord.post(value);
     },
-    async "input.requested"(event, channel, ctx) {
-      const { channelId, interactionToken } = channel.discord;
-      let anchored = false;
-      for (const request of event.requests) {
-        const detail = request.action?.toolName === "apply_triage" ? await describeWrite(request.action.input, `${ctx.session.id}:${ctx.session.turn.id}`) : "";
-        const body = {
-          allowed_mentions: { parse: [] },
-          components: renderInputRequestComponents(request),
-          content: (detail ? `${detail}\n\n${request.prompt}` : request.prompt).slice(0, 1_900),
-        };
-        // A run started from a schedule has posted nothing so far. Discord sends the id of the message
-        // the button sits on, so the session takes the prompt as its address, or the click would
-        // resolve to no session and the approval would be dropped.
-        if (!anchored && !interactionToken) {
-          const posted = await channel.discord.sendChannelMessage(body);
-          if (posted.id) {
-            channel.continuation?.alias(discordContinuationToken(channelId, posted.id));
-            channel.state.conversationId = posted.id;
-            // A newer run on the same issue replaced the plan an older prompt would apply. Its buttons go,
-            // so the same issue is never shown twice as waiting.
-            const ref = applyInput.safeParse(request.action?.input);
-            const previous = ref.success ? await swapApprovalPrompt(ref.data, { channelId, messageId: posted.id }) : null;
-            if (previous) {
-              const superseded = [{ type: 1, components: [{ type: 2, style: 2, label: "Superseded", custom_id: "tia:answered", disabled: true }] }];
-              await channel.discord
-                .request(`/channels/${previous.channelId}/messages/${previous.messageId}`, { components: superseded }, { botAuth: true, method: "PATCH" })
-                .catch(() => undefined);
-            }
-          }
-          anchored = true;
-          continue;
-        }
-        await channel.discord.post(body);
+    async "interaction.opened"(event, ctx) {
+      const { channel } = ctx;
+      const { interactionId, request, subject } = event.data;
+      const action = "callId" in subject ? call(ctx.view, subject.callId) : undefined;
+      const detail = action?.name === "apply_triage" ? await describeWrite(action.input, `${ctx.session.id}:${ctx.session.turn.id}`) : "";
+      const posted = await channel.discord.post({
+        allowed_mentions: { parse: [] },
+        components: optionButtons(interactionId, request.options),
+        content: (detail ? `${detail}\n\n${request.prompt}` : request.prompt).slice(0, 1_900),
+      });
+      // A run started from a schedule has posted nothing so far. eve routes a press on any message it
+      // posted back to the session, and the prompt becomes the message the result edits.
+      if (channel.discord.interactionToken || !posted.id) return;
+      const { channelId } = channel.discord;
+      channel.state.conversationId = posted.id;
+      // A newer run on the same issue replaced the plan an older prompt would apply. Its buttons go,
+      // so the same issue is never shown twice as waiting.
+      const ref = applyInput.safeParse(action?.input);
+      const previous = ref.success ? await swapApprovalPrompt(ref.data, { channelId, messageId: posted.id }) : null;
+      if (previous) {
+        const superseded = [{ type: 1, components: [{ type: 2, style: 2, label: "Superseded", custom_id: "tia:answered", disabled: true }] }];
+        await channel.discord
+          .request(`/channels/${previous.channelId}/messages/${previous.messageId}`, { components: superseded }, { botAuth: true, method: "PATCH" })
+          .catch(() => undefined);
       }
     },
-    // eve acknowledges a click and leaves the message as it is, so the buttons of an answered prompt
-    // stay clickable. They are replaced by the answer when the result shows there was a prompt, and
+    // eve only edits the prompts it posted itself, so the buttons of an answered prompt would stay
+    // clickable. They are replaced by the answer when the result shows there was a prompt, and
     // cleared otherwise. A run that asked nothing still has its placeholder id and no message to edit.
-    async "action.result"(event, channel) {
-      const { channelId, conversationId, interactionToken } = channel.discord;
-      if (event.result.kind !== "tool-result" || event.result.toolName !== "apply_triage") return;
+    async "call.settled"(event, ctx) {
+      const { channelId, conversationId, interactionToken } = ctx.channel.discord;
+      if (call(ctx.view, event.data.callId)?.name !== "apply_triage") return;
       if (interactionToken || !/^\d+$/.test(conversationId)) return;
-      const answer = event.status === "rejected" ? "Cancelled" : event.status === "completed" && wasApproved(event.result.output) ? "Approved" : null;
+      const { outcome, output } = event.data;
+      const answer = outcome === "rejected" ? "Cancelled" : outcome === "completed" && wasApproved(output) ? "Approved" : null;
       const components = answer
         ? [{ type: 1, components: [{ type: 2, style: answer === "Approved" ? 3 : 2, label: answer, custom_id: "tia:answered", disabled: true }] }]
         : [];
       if (answer) await markPromptAnswered(conversationId).catch(() => undefined);
-      await channel.discord
+      await ctx.channel.discord
         .request(`/channels/${channelId}/messages/${conversationId}`, { components }, { botAuth: true, method: "PATCH" })
         .catch(() => undefined);
     },
