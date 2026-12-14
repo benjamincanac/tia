@@ -189,14 +189,14 @@ importers:
         specifier: ^1.41.1
         version: 1.41.1
       '@vercel/connect':
-        specifier: ^2.10.0
-        version: 2.10.0(ai@7.1.5(zod@4.6.7))(eve@0.91.0)
+        specifier: ^3.0.0
+        version: 3.0.0(ai@7.1.5(zod@4.6.7))(eve@0.91.0)
       ai:
         specifier: ^7.1.5
         version: 7.1.5(zod@4.6.7)
       eve:
         specifier: ^0.91.0
-        version: 0.91.0(@vercel/connect@2.10.0)(ai@7.1.5(zod@4.6.7))
+        version: 0.91.0(@vercel/connect@3.0.0)(ai@7.1.5(zod@4.6.7))
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -642,15 +642,16 @@ packages:
   '@upstash/redis@1.41.1':
     resolution: {integrity: sha512-HT5ixMRbylOM058GETYbh1DKV0Q5qL5bRf7YpOzpp3VR2YZNoYqsWznPvFWNFQEBTPcGANWoCDvA1+M2f6ub4w==}
 
-  '@vercel/cli-config@0.5.0':
-    resolution: {integrity: sha512-ERn+yBAmw/SpMRZnA1CAIUxG2RfA+KbQqLtN41AltXxZSyTDVHfXoZprmXrCVIEQmYdWOQ7grmfyESTAS+K7yA==}
+  '@vercel/cli-config@0.5.1':
+    resolution: {integrity: sha512-vysmbQNNeR01xcp9DMZlKJusTHAQ7H6nwTKgOgIy5u6Q8gmjkRa/cW16wYOCABnMCqtgv1p8no9bDFUphsr6hA==}
 
-  '@vercel/cli-exec@1.1.0':
-    resolution: {integrity: sha512-g7i9LUiBddzrXTi26DzMMbqcFGsKT++2f4ju+JjCVdpMFzVQz/K2eoossmvq0Ca7KryE4hpHcSAE2vY8fWct5Q==}
-    engines: {node: '>= 18'}
+  '@vercel/cli-exec@2.0.0':
+    resolution: {integrity: sha512-qB5O22IFMCOV5AC783P0SSIzn6+MNM8WJYkxDZP8TkAtn/sH03aJovyhRHMPk578kD8A/3RTJmCG4iSyB3JrPg==}
+    engines: {node: '>= 22'}
 
-  '@vercel/connect@2.10.0':
-    resolution: {integrity: sha512-oTqTpJeHz19+7PAT0hMeRgPEoXd28Bufh3jYEXn9vGhOKoPgPjGdr3nGEWPJ0KBEZxkCb8awJY8mpIWQ8D0psw==}
+  '@vercel/connect@3.0.0':
+    resolution: {integrity: sha512-RBUSU7gmVFYOhi3ommjn8j4X1+K49L6FLvKysTj7Kd24x+OPRohgaMbr4n/Wgagb0xxhsOaRwfTZxc8VCTEo+g==}
+    engines: {node: '>= 22'}
     peerDependencies:
       '@ai-sdk/mcp': ^1 || ^2
       '@auth/core': '>=0.41.3'
@@ -675,17 +676,17 @@ packages:
       eve:
         optional: true
 
-  '@vercel/oidc-verify@0.1.0':
-    resolution: {integrity: sha512-RoydSj8cfVMFiTFt/jI2b/9AONORfCkCFZsEvb4zT5D2IN1mWr1m6RFW+utgpnv7LfR8Y/c+Rf0Y/PDBuvqV+A==}
-    engines: {node: '>= 20'}
+  '@vercel/oidc-verify@1.0.0':
+    resolution: {integrity: sha512-aoBVpZco1kwIdFIa4oaX8mxiZinxg6z2o+waCl5vq34pFuvv57z7WXGLWXjgM4toiWQVKcKibVnuk6So3JxCIg==}
+    engines: {node: '>= 22'}
 
   '@vercel/oidc@3.2.0':
     resolution: {integrity: sha512-UycprH3T6n3jH0k44NHMa7pnFHGu/N05MjojYr+Mc6I7obkoLIJujSWwin1pCvdy/eOxrI/l3uDLQsmcrOb4ug==}
     engines: {node: '>= 20'}
 
-  '@vercel/oidc@5.1.0':
-    resolution: {integrity: sha512-u7jSyOM33gBbBtkEqJ5zt3Nwgzb9g1tupcHiWCYO4D9UugJKS/H6y2xnZoeWJAS5kWMXy6cwOJlfi0bvTgwLtA==}
-    engines: {node: '>= 20'}
+  '@vercel/oidc@6.0.0':
+    resolution: {integrity: sha512-xO3ya5a7JiX5YxKbt36U1l5tEEvAEqTLjz6xwpugo17EBEU3lStln3BUG1+RYVIbGWgpS96nGLM+XGdAfcnDLw==}
+    engines: {node: '>= 22'}
 
   '@workflow/serde@4.1.0':
     resolution: {integrity: sha512-pav4F2BoirECWR7Nf1TKt+2eETcBj7jj4cBefQ8VXQCA6NPkaKeLfj/zMgi+3zYV5ZIBT4GuUiphsj0/b9hPQQ==}
@@ -1174,33 +1175,33 @@ snapshots:
     dependencies:
       uncrypto: 0.1.3
 
-  '@vercel/cli-config@0.5.0':
+  '@vercel/cli-config@0.5.1':
     dependencies:
       xdg-app-paths: 5.1.0
       zod: 4.6.7
 
-  '@vercel/cli-exec@1.1.0':
+  '@vercel/cli-exec@2.0.0':
     dependencies:
       execa: 5.1.1
 
-  '@vercel/connect@2.10.0(ai@7.1.5(zod@4.6.7))(eve@0.91.0)':
+  '@vercel/connect@3.0.0(ai@7.1.5(zod@4.6.7))(eve@0.91.0)':
     dependencies:
-      '@vercel/oidc': 5.1.0
-      '@vercel/oidc-verify': 0.1.0
+      '@vercel/oidc': 6.0.0
+      '@vercel/oidc-verify': 1.0.0
     optionalDependencies:
       ai: 7.1.5(zod@4.6.7)
-      eve: 0.91.0(@vercel/connect@2.10.0)(ai@7.1.5(zod@4.6.7))
+      eve: 0.91.0(@vercel/connect@3.0.0)(ai@7.1.5(zod@4.6.7))
 
-  '@vercel/oidc-verify@0.1.0':
+  '@vercel/oidc-verify@1.0.0':
     dependencies:
       jose: 5.10.0
 
   '@vercel/oidc@3.2.0': {}
 
-  '@vercel/oidc@5.1.0':
+  '@vercel/oidc@6.0.0':
     dependencies:
-      '@vercel/cli-config': 0.5.0
-      '@vercel/cli-exec': 1.1.0
+      '@vercel/cli-config': 0.5.1
+      '@vercel/cli-exec': 2.0.0
 
   '@workflow/serde@4.1.0': {}
 
@@ -1261,13 +1262,13 @@ snapshots:
       '@esbuild/win32-ia32': 0.28.2
       '@esbuild/win32-x64': 0.28.2
 
-  eve@0.91.0(@vercel/connect@2.10.0)(ai@7.1.5(zod@4.6.7)):
+  eve@0.91.0(@vercel/connect@3.0.0)(ai@7.1.5(zod@4.6.7)):
     dependencies:
       ai: 7.1.5(zod@4.6.7)
       nitro: 3.0.260903-beta
       undici: 8.12.3
     optionalDependencies:
-      '@vercel/connect': 2.10.0(ai@7.1.5(zod@4.6.7))(eve@0.91.0)
+      '@vercel/connect': 3.0.0(ai@7.1.5(zod@4.6.7))(eve@0.91.0)
 
   eventsource-parser@3.1.1: {}
 
